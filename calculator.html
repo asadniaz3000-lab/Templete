@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slide Rule — Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap');
+
+  :root{
+    --paper: #eef0ea;
+    --ink: #1e2a24;
+    --brass: #a9762f;
+    --brass-dim: #8a6428;
+    --panel: #d9dccf;
+    --shadow: rgba(30,42,36,0.25);
+    --accent: #3d6b52;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(circle at 20% 10%, #f5f6f0 0%, var(--paper) 60%);
+    font-family:'Space Mono', monospace;
+    color: var(--ink);
+    padding: 24px;
+  }
+
+  .device{
+    width: 340px;
+    background: var(--panel);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow:
+      0 30px 60px -20px var(--shadow),
+      inset 0 0 0 1px rgba(255,255,255,0.4);
+    position: relative;
+  }
+
+  .plate{
+    display:flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+    padding: 0 4px;
+  }
+
+  .brand{
+    font-family:'Fraunces', serif;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+  }
+
+  .brand span{ color: var(--brass); }
+
+  .model{
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: var(--ink);
+    opacity: 0.5;
+    text-transform: uppercase;
+  }
+
+  .screen{
+    background: #17231d;
+    border-radius: 10px;
+    padding: 22px 18px 16px;
+    margin-bottom: 16px;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,0.5);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .screen::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.02) 0px,
+      rgba(255,255,255,0.02) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events:none;
+  }
+
+  .history{
+    min-height: 16px;
+    font-size: 12px;
+    color: #7fae95;
+    text-align: right;
+    opacity: 0.75;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+
+  .display{
+    font-family:'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 40px;
+    text-align: right;
+    color: #eaf6ee;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+    direction: rtl;
+    text-shadow: 0 0 12px rgba(127,174,149,0.35);
+  }
+
+  .keys{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  button{
+    font-family:'Space Mono', monospace;
+    font-size: 17px;
+    font-weight: 700;
+    border: none;
+    border-radius: 10px;
+    padding: 16px 0;
+    cursor: pointer;
+    background: #f4f5ef;
+    color: var(--ink);
+    box-shadow:
+      0 3px 0 #c3c6b7,
+      0 4px 6px rgba(30,42,36,0.15);
+    transition: transform 0.05s ease, box-shadow 0.05s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:active{
+    transform: translateY(3px);
+    box-shadow: 0 0 0 #c3c6b7, 0 1px 2px rgba(30,42,36,0.15);
+  }
+
+  button.op{
+    background: var(--accent);
+    color: #eef0ea;
+    box-shadow: 0 3px 0 #2c4d3b, 0 4px 6px rgba(30,42,36,0.2);
+  }
+
+  button.op:active{ box-shadow: 0 0 0 #2c4d3b; }
+
+  button.fn{
+    background: var(--panel);
+    color: var(--brass-dim);
+    box-shadow: 0 3px 0 #b9bcae, 0 4px 6px rgba(30,42,36,0.12);
+  }
+
+  button.fn:active{ box-shadow: 0 0 0 #b9bcae; }
+
+  button.equals{
+    background: var(--brass);
+    color: #fff8ec;
+    box-shadow: 0 3px 0 var(--brass-dim), 0 4px 6px rgba(30,42,36,0.25);
+    grid-column: span 2;
+  }
+
+  button.equals:active{ box-shadow: 0 0 0 var(--brass-dim); }
+
+  button.zero{ grid-column: span 2; }
+
+  .ledger{
+    text-align:center;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: var(--ink);
+    opacity: 0.4;
+    margin-top: 16px;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 380px){
+    .device{ width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="plate">
+    <div class="brand">Slide<span>&nbsp;Rule</span></div>
+    <div class="model">No. 07 — Arithmetic</div>
+  </div>
+
+  <div class="screen">
+    <div class="history" id="history">&nbsp;</div>
+    <div class="display" id="display">0</div>
+  </div>
+
+  <div class="keys">
+    <button class="fn" onclick="clearAll()">AC</button>
+    <button class="fn" onclick="toggleSign()">±</button>
+    <button class="fn" onclick="percent()">%</button>
+    <button class="op" onclick="chooseOp('÷')">÷</button>
+
+    <button onclick="inputDigit('7')">7</button>
+    <button onclick="inputDigit('8')">8</button>
+    <button onclick="inputDigit('9')">9</button>
+    <button class="op" onclick="chooseOp('×')">×</button>
+
+    <button onclick="inputDigit('4')">4</button>
+    <button onclick="inputDigit('5')">5</button>
+    <button onclick="inputDigit('6')">6</button>
+    <button class="op" onclick="chooseOp('−')">−</button>
+
+    <button onclick="inputDigit('1')">1</button>
+    <button onclick="inputDigit('2')">2</button>
+    <button onclick="inputDigit('3')">3</button>
+    <button class="op" onclick="chooseOp('+')">+</button>
+
+    <button class="zero" onclick="inputDigit('0')">0</button>
+    <button onclick="inputDot()">.</button>
+    <button class="equals" onclick="equals()">=</button>
+  </div>
+
+  <div class="ledger">Est. reckonings since load: <span id="count">0</span></div>
+</div>
+
+<script>
+  let current = '0';
+  let previous = null;
+  let operator = null;
+  let overwrite = true;
+  let count = 0;
+
+  const display = document.getElementById('display');
+  const history = document.getElementById('history');
+  const countEl = document.getElementById('count');
+
+  function updateDisplay(){
+    display.textContent = formatNumber(current);
+  }
+
+  function formatNumber(numStr){
+    if (numStr === 'Error') return numStr;
+    let [intPart, decPart] = numStr.split('.');
+    let neg = intPart.startsWith('-');
+    if (neg) intPart = intPart.slice(1);
+    intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    let result = (neg ? '-' : '') + intPart + (decPart !== undefined ? '.' + decPart : '');
+    return result;
+  }
+
+  function inputDigit(d){
+    if (overwrite){
+      current = d === '.' ? '0.' : d;
+      overwrite = false;
+    } else {
+      if (current.replace('-','').replace('.','').length >= 12) return;
+      current = current === '0' ? d : current + d;
+    }
+    updateDisplay();
+  }
+
+  function inputDot(){
+    if (overwrite){
+      current = '0.';
+      overwrite = false;
+    } else if (!current.includes('.')){
+      current += '.';
+    }
+    updateDisplay();
+  }
+
+  function toggleSign(){
+    if (current === '0') return;
+    current = current.startsWith('-') ? current.slice(1) : '-' + current;
+    updateDisplay();
+  }
+
+  function percent(){
+    current = String(parseFloat(current) / 100);
+    updateDisplay();
+  }
+
+  function clearAll(){
+    current = '0';
+    previous = null;
+    operator = null;
+    overwrite = true;
+    history.textContent = '\u00A0';
+    updateDisplay();
+  }
+
+  function chooseOp(op){
+    if (operator && !overwrite){
+      equals();
+    }
+    previous = current;
+    operator = op;
+    overwrite = true;
+    history.textContent = `${formatNumber(previous)} ${operator}`;
+  }
+
+  function compute(a, b, op){
+    a = parseFloat(a); b = parseFloat(b);
+    switch(op){
+      case '+': return a + b;
+      case '−': return a - b;
+      case '×': return a * b;
+      case '÷': return b === 0 ? NaN : a / b;
+    }
+  }
+
+  function equals(){
+    if (operator === null || previous === null) return;
+    const result = compute(previous, current, operator);
+    history.textContent = `${formatNumber(previous)} ${operator} ${formatNumber(current)} =`;
+    current = isNaN(result) ? 'Error' : trimResult(result);
+    previous = null;
+    operator = null;
+    overwrite = true;
+    count++;
+    countEl.textContent = count;
+    updateDisplay();
+  }
+
+  function trimResult(num){
+    let s = num.toString();
+    if (s.includes('e')) return parseFloat(num.toPrecision(10)).toString();
+    if (s.includes('.') && s.replace('-','').replace('.','').length > 12){
+      s = num.toFixed(Math.max(0, 12 - Math.floor(Math.abs(num)).toString().length));
+      s = s.replace(/0+$/,'').replace(/\.$/,'');
+    }
+    return s;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') inputDigit(e.key);
+    else if (e.key === '.') inputDot();
+    else if (e.key === '+' ) chooseOp('+');
+    else if (e.key === '-') chooseOp('−');
+    else if (e.key === '*') chooseOp('×');
+    else if (e.key === '/') { e.preventDefault(); chooseOp('÷'); }
+    else if (e.key === 'Enter' || e.key === '=') equals();
+    else if (e.key === 'Backspace'){
+      current = current.length > 1 ? current.slice(0, -1) : '0';
+      if (current === '-') current = '0';
+      updateDisplay();
+    }
+    else if (e.key === 'Escape') clearAll();
+  });
+</script>
+
+</body>
+</html>
